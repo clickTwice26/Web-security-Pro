@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Performance & Security Monitor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .loader {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .result-card {
+            transition: all 0.3s ease;
+        }
+        .result-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .tab-button {
+            transition: all 0.3s ease;
+        }
+        .tab-button.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-shield-alt text-4xl text-indigo-600"></i>
+                    <div>
+                        <h1 class="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                            WebMonitor Pro
+                        </h1>
+                        <p class="text-gray-600 text-sm">Performance & Security Analysis Tool</p>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center space-x-6">
+                    <div class="text-center">
+                        <i class="fas fa-tachometer-alt text-2xl text-blue-500"></i>
+                        <p class="text-xs text-gray-600 mt-1">Performance</p>
+                    </div>
+                    <div class="text-center">
+                        <i class="fas fa-lock text-2xl text-green-500"></i>
+                        <p class="text-xs text-gray-600 mt-1">Security</p>
+                    </div>
+                    <div class="text-center">
+                        <i class="fas fa-server text-2xl text-purple-500"></i>
+                        <p class="text-xs text-gray-600 mt-1">DNS</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- URL Input Section -->
+        <div class="bg-white rounded-xl shadow-lg p-8 mb-8">
+            <div class="mb-6">
+                <label for="urlInput" class="block text-gray-700 font-semibold mb-2">
+                    <i class="fas fa-link mr-2"></i>Enter Website URL or Endpoint
+                </label>
+                <div class="flex flex-col md:flex-row gap-4">
+                    <input 
+                        type="text" 
+                        id="urlInput" 
+                        placeholder="https://example.com or example.com"
+                        class="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 transition"
+                    />
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+                <button onclick="runFullScan()" class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-4 py-3 rounded-lg font-semibold hover:shadow-lg transition transform hover:scale-105">
+                    <i class="fas fa-search mr-2"></i>Full Scan
+                </button>
+                <button onclick="checkPerformance()" class="bg-blue-500 text-white px-4 py-3 rounded-lg font-semibold hover:bg-blue-600 transition">
+                    <i class="fas fa-tachometer-alt mr-2"></i>Performance
+                </button>
+                <button onclick="checkSecurity()" class="bg-green-500 text-white px-4 py-3 rounded-lg font-semibold hover:bg-green-600 transition">
+                    <i class="fas fa-shield-alt mr-2"></i>Security
+                </button>
+                <button onclick="checkDNS()" class="bg-purple-500 text-white px-4 py-3 rounded-lg font-semibold hover:bg-purple-600 transition">
+                    <i class="fas fa-server mr-2"></i>DNS
+                </button>
+                <button onclick="checkHeaders()" class="bg-yellow-500 text-white px-4 py-3 rounded-lg font-semibold hover:bg-yellow-600 transition">
+                    <i class="fas fa-file-alt mr-2"></i>Headers
+                </button>
+                <button onclick="checkEndpoint()" class="bg-red-500 text-white px-4 py-3 rounded-lg font-semibold hover:bg-red-600 transition">
+                    <i class="fas fa-plug mr-2"></i>Endpoint
+                </button>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loadingIndicator" class="hidden flex items-center justify-center space-x-3 py-4">
+                <div class="loader"></div>
+                <span class="text-gray-700 font-semibold">Analyzing website...</span>
+            </div>
+
+            <!-- Error Display -->
+            <div id="errorDisplay" class="hidden bg-red-50 border-l-4 border-red-500 p-4 rounded">
+                <div class="flex items-center">
+                    <i class="fas fa-exclamation-circle text-red-500 mr-3"></i>
+                    <span id="errorMessage" class="text-red-700"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="hidden">
+            <!-- Performance Results -->
+            <div id="performanceResults" class="hidden bg-white rounded-xl shadow-lg p-8 mb-8 result-card">
+                <h2 class="text-2xl font-bold mb-6 text-blue-600 flex items-center">
+                    <i class="fas fa-tachometer-alt mr-3"></i>Performance Analysis
+                </h2>
+                <div id="performanceContent"></div>
+            </div>
+
+            <!-- Security Results -->
+            <div id="securityResults" class="hidden bg-white rounded-xl shadow-lg p-8 mb-8 result-card">
+                <h2 class="text-2xl font-bold mb-6 text-green-600 flex items-center">
+                    <i class="fas fa-shield-alt mr-3"></i>Security Analysis
+                </h2>
+                <div id="securityContent"></div>
+            </div>
+
+            <!-- DNS Results -->
+            <div id="dnsResults" class="hidden bg-white rounded-xl shadow-lg p-8 mb-8 result-card">
+                <h2 class="text-2xl font-bold mb-6 text-purple-600 flex items-center">
+                    <i class="fas fa-server mr-3"></i>DNS Information
+                </h2>
+                <div id="dnsContent"></div>
+            </div>
+
+            <!-- Headers Results -->
+            <div id="headersResults" class="hidden bg-white rounded-xl shadow-lg p-8 mb-8 result-card">
+                <h2 class="text-2xl font-bold mb-6 text-yellow-600 flex items-center">
+                    <i class="fas fa-file-alt mr-3"></i>HTTP Headers Analysis
+                </h2>
+                <div id="headersContent"></div>
+            </div>
+
+            <!-- Endpoint Results -->
+            <div id="endpointResults" class="hidden bg-white rounded-xl shadow-lg p-8 mb-8 result-card">
+                <h2 class="text-2xl font-bold mb-6 text-red-600 flex items-center">
+                    <i class="fas fa-plug mr-3"></i>Endpoint Performance
+                </h2>
+                <div id="endpointContent"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white mt-12 py-6 shadow-md">
+        <div class="container mx-auto px-4 text-center text-gray-600">
+            <p>&copy; 2024 WebMonitor Pro. Built with Flask, Jinja2 & TailwindCSS</p>
+        </div>
+    </footer>
+
+    <script>
+        function showLoading() {
+            document.getElementById('loadingIndicator').classList.remove('hidden');
+            document.getElementById('errorDisplay').classList.add('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingIndicator').classList.add('hidden');
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorDisplay').classList.remove('hidden');
+            hideLoading();
+        }
+
+        function getUrl() {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) {
+                showError('Please enter a URL');
+                return null;
+            }
+            return url;
+        }
+
+        function showResultsSection() {
+            document.getElementById('resultsSection').classList.remove('hidden');
+        }
+
+        async function checkPerformance() {
+            const url = getUrl();
+            if (!url) return;
+
+            showLoading();
+            hideAllResults();
+
+            try {
+                const response = await fetch('/api/performance', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                displayPerformanceResults(data);
+                showResultsSection();
+                document.getElementById('performanceResults').classList.remove('hidden');
+            } catch (error) {
+                hideLoading();
+                showError('Failed to fetch performance data: ' + error.message);
+            }
+        }
+
+        async function checkSecurity() {
+            const url = getUrl();
+            if (!url) return;
+
+            showLoading();
+            hideAllResults();
+
+            try {
+                const response = await fetch('/api/security', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                displaySecurityResults(data);
+                showResultsSection();
+                document.getElementById('securityResults').classList.remove('hidden');
+            } catch (error) {
+                hideLoading();
+                showError('Failed to fetch security data: ' + error.message);
+            }
+        }
+
+        async function checkDNS() {
+            const url = getUrl();
+            if (!url) return;
+
+            showLoading();
+            hideAllResults();
+
+            try {
+                const response = await fetch('/api/dns', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                displayDNSResults(data);
+                showResultsSection();
+                document.getElementById('dnsResults').classList.remove('hidden');
+            } catch (error) {
+                hideLoading();
+                showError('Failed to fetch DNS data: ' + error.message);
+            }
+        }
+
+        async function checkHeaders() {
+            const url = getUrl();
+            if (!url) return;
+
+            showLoading();
+            hideAllResults();
+
+            try {
+                const response = await fetch('/api/headers', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                displayHeadersResults(data);
+                showResultsSection();
+                document.getElementById('headersResults').classList.remove('hidden');
+            } catch (error) {
+                hideLoading();
+                showError('Failed to fetch headers data: ' + error.message);
+            }
+        }
+
+        async function checkEndpoint() {
+            const url = getUrl();
+            if (!url) return;
+
+            showLoading();
+            hideAllResults();
+
+            try {
+                const response = await fetch('/api/endpoint', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, method: 'GET' })
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                displayEndpointResults(data);
+                showResultsSection();
+                document.getElementById('endpointResults').classList.remove('hidden');
+            } catch (error) {
+                hideLoading();
+                showError('Failed to fetch endpoint data: ' + error.message);
+            }
+        }
+
+        async function runFullScan() {
+            const url = getUrl();
+            if (!url) return;
+
+            showLoading();
+            hideAllResults();
+
+            try {
+                const response = await fetch('/api/full-scan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                displayPerformanceResults(data.performance);
+                displaySecurityResults(data.security);
+                displayDNSResults(data.dns);
+                displayHeadersResults(data.headers);
+
+                showResultsSection();
+                document.getElementById('performanceResults').classList.remove('hidden');
+                document.getElementById('securityResults').classList.remove('hidden');
+                document.getElementById('dnsResults').classList.remove('hidden');
+                document.getElementById('headersResults').classList.remove('hidden');
+            } catch (error) {
+                hideLoading();
+                showError('Failed to run full scan: ' + error.message);
+            }
+        }
+
+        function hideAllResults() {
+            document.getElementById('performanceResults').classList.add('hidden');
+            document.getElementById('securityResults').classList.add('hidden');
+            document.getElementById('dnsResults').classList.add('hidden');
+            document.getElementById('headersResults').classList.add('hidden');
+            document.getElementById('endpointResults').classList.add('hidden');
+        }
+
+        function getPerformanceColor(time) {
+            if (time < 200) return 'text-green-600';
+            if (time < 500) return 'text-yellow-600';
+            if (time < 1000) return 'text-orange-600';
+            return 'text-red-600';
+        }
+
+        function displayPerformanceResults(data) {
+            let html = `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                        <div class="text-sm text-gray-600 mb-1">DNS Lookup</div>
+                        <div class="text-2xl font-bold ${getPerformanceColor(data.dns_lookup || 0)}">
+                            ${data.dns_lookup || 'N/A'} ms
+                        </div>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                        <div class="text-sm text-gray-600 mb-1">Response Time</div>
+                        <div class="text-2xl font-bold ${getPerformanceColor(data.response_time || 0)}">
+                            ${data.response_time || 'N/A'} ms
+                        </div>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                        <div class="text-sm text-gray-600 mb-1">Total Time</div>
+                        <div class="text-2xl font-bold ${getPerformanceColor(data.total_time || 0)}">
+                            ${data.total_time || 'N/A'} ms
+                        </div>
+                    </div>
+                    <div class="bg-yellow-50 p-4 rounded-lg border-l-4 border-yellow-500">
+                        <div class="text-sm text-gray-600 mb-1">Status Code</div>
+                        <div class="text-2xl font-bold ${data.status_code >= 200 && data.status_code < 300 ? 'text-green-600' : 'text-red-600'}">
+                            ${data.status_code || 'N/A'}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <span class="text-gray-600">Content Size:</span>
+                            <span class="font-semibold ml-2">${formatBytes(data.content_size || 0)}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">Timestamp:</span>
+                            <span class="font-semibold ml-2">${data.timestamp || 'N/A'}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            if (data.resources && data.resources.length > 0) {
+                html += `
+                    <div class="mt-4">
+                        <h3 class="text-lg font-semibold mb-3">Page Resources</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-100">
+                                    <tr>
+                                        <th class="px-4 py-2 text-left">Type</th>
+                                        <th class="px-4 py-2 text-left">Source</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+                data.resources.forEach(resource => {
+                    html += `
+                        <tr class="border-b">
+                            <td class="px-4 py-2">
+                                <span class="px-2 py-1 rounded text-xs font-semibold ${
+                                    resource.type === 'script' ? 'bg-blue-100 text-blue-800' :
+                                    resource.type === 'stylesheet' ? 'bg-purple-100 text-purple-800' :
+                                    'bg-green-100 text-green-800'
+                                }">
+                                    ${resource.type}
+                                </span>
+                            </td>
+                            <td class="px-4 py-2 text-gray-700 break-all">${resource.src}</td>
+                        </tr>
+                    `;
+                });
+                html += `
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (data.errors && data.errors.length > 0) {
+                html += `
+                    <div class="mt-4 bg-red-50 border-l-4 border-red-500 p-4 rounded">
+                        <h3 class="text-lg font-semibold text-red-700 mb-2">Errors</h3>
+                        <ul class="list-disc list-inside text-red-600">
+                `;
+                data.errors.forEach(error => {
+                    html += `<li>${error}</li>`;
+                });
+                html += `
+                        </ul>
+                    </div>
+                `;
+            }
+
+            document.getElementById('performanceContent').innerHTML = html;
+        }
+
+        function displaySecurityResults(data) {
+            let html = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-${data.https_enabled ? 'green' : 'red'}-50 p-4 rounded-lg border-l-4 border-${data.https_enabled ? 'green' : 'red'}-500">
+                        <div class="flex items-center">
+                            <i class="fas fa-${data.https_enabled ? 'check-circle' : 'times-circle'} text-2xl text-${data.https_enabled ? 'green' : 'red'}-600 mr-3"></i>
+                            <div>
+                                <div class="text-sm text-gray-600">HTTPS</div>
+                                <div class="font-bold">${data.https_enabled ? 'Enabled' : 'Disabled'}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-${data.ssl_valid ? 'green' : 'red'}-50 p-4 rounded-lg border-l-4 border-${data.ssl_valid ? 'green' : 'red'}-500">
+                        <div class="flex items-center">
+                            <i class="fas fa-${data.ssl_valid ? 'certificate' : 'exclamation-triangle'} text-2xl text-${data.ssl_valid ? 'green' : 'red'}-600 mr-3"></i>
+                            <div>
+                                <div class="text-sm text-gray-600">SSL Certificate</div>
+                                <div class="font-bold">${data.ssl_valid === null ? 'N/A' : (data.ssl_valid ? 'Valid' : 'Invalid')}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                        <div class="flex items-center">
+                            <i class="fas fa-shield-alt text-2xl text-blue-600 mr-3"></i>
+                            <div>
+                                <div class="text-sm text-gray-600">Security Headers</div>
+                                <div class="font-bold">${Object.values(data.security_headers || {}).filter(v => v).length} / 7</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            if (data.ssl_expiry) {
+                html += `
+                    <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                        <h3 class="font-semibold mb-2">SSL Certificate Details</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <span class="text-gray-600">Expires:</span>
+                                <span class="font-semibold ml-2">${data.ssl_expiry}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Issuer:</span>
+                                <span class="font-semibold ml-2">${data.ssl_issuer?.organizationName || 'N/A'}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (data.security_headers) {
+                html += `
+                    <div class="mb-4">
+                        <h3 class="text-lg font-semibold mb-3">Security Headers</h3>
+                        <div class="space-y-2">
+                `;
+                Object.entries(data.security_headers).forEach(([header, value]) => {
+                    const present = !!value;
+                    html += `
+                        <div class="flex items-center justify-between bg-gray-50 p-3 rounded">
+                            <span class="font-medium">${header}</span>
+                            ${present ? 
+                                `<span class="text-green-600"><i class="fas fa-check-circle mr-1"></i>Present</span>` :
+                                `<span class="text-red-600"><i class="fas fa-times-circle mr-1"></i>Missing</span>`
+                            }
+                        </div>
+                    `;
+                });
+                html += `
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (data.vulnerabilities && data.vulnerabilities.length > 0) {
+                html += `
+                    <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded mb-4">
+                        <h3 class="text-lg font-semibold text-red-700 mb-2">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>Vulnerabilities Found
+                        </h3>
+                        <ul class="list-disc list-inside text-red-600 space-y-1">
+                `;
+                data.vulnerabilities.forEach(vuln => {
+                    html += `<li>${vuln}</li>`;
+                });
+                html += `
+                        </ul>
+                    </div>
+                `;
+            }
+
+            if (data.recommendations && data.recommendations.length > 0) {
+                html += `
+                    <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded">
+                        <h3 class="text-lg font-semibold text-yellow-700 mb-2">
+                            <i class="fas fa-lightbulb mr-2"></i>Recommendations
+                        </h3>
+                        <ul class="list-disc list-inside text-yellow-700 space-y-1">
+                `;
+                data.recommendations.forEach(rec => {
+                    html += `<li>${rec}</li>`;
+                });
+                html += `
+                        </ul>
+                    </div>
+                `;
+            }
+
+            document.getElementById('securityContent').innerHTML = html;
+        }
+
+        function displayDNSResults(data) {
+            let html = `
+                <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <span class="text-gray-600">Hostname:</span>
+                            <span class="font-semibold ml-2">${data.hostname}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">Timestamp:</span>
+                            <span class="font-semibold ml-2">${data.timestamp}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+            `;
+
+            const recordTypes = [
+                { key: 'a_records', label: 'A Records (IPv4)', icon: 'fa-globe', color: 'blue' },
+                { key: 'aaaa_records', label: 'AAAA Records (IPv6)', icon: 'fa-globe', color: 'indigo' },
+                { key: 'mx_records', label: 'MX Records (Mail)', icon: 'fa-envelope', color: 'green' },
+                { key: 'ns_records', label: 'NS Records (Name Servers)', icon: 'fa-server', color: 'purple' },
+                { key: 'txt_records', label: 'TXT Records', icon: 'fa-file-text', color: 'yellow' },
+                { key: 'cname_records', label: 'CNAME Records', icon: 'fa-link', color: 'pink' }
+            ];
+
+            recordTypes.forEach(record => {
+                const records = data[record.key] || [];
+                if (records.length > 0) {
+                    html += `
+                        <div class="bg-${record.color}-50 border-l-4 border-${record.color}-500 p-4 rounded">
+                            <h3 class="font-semibold text-${record.color}-700 mb-2">
+                                <i class="fas ${record.icon} mr-2"></i>${record.label}
+                            </h3>
+                            <ul class="list-disc list-inside text-gray-700 space-y-1">
+                    `;
+                    records.forEach(r => {
+                        html += `<li class="font-mono text-sm">${r}</li>`;
+                    });
+                    html += `
+                            </ul>
+                        </div>
+                    `;
+                }
+            });
+
+            html += `</div>`;
+
+            if (data.errors && data.errors.length > 0) {
+                html += `
+                    <div class="mt-4 bg-red-50 border-l-4 border-red-500 p-4 rounded">
+                        <h3 class="text-lg font-semibold text-red-700 mb-2">Errors</h3>
+                        <ul class="list-disc list-inside text-red-600">
+                `;
+                data.errors.forEach(error => {
+                    html += `<li>${error}</li>`;
+                });
+                html += `
+                        </ul>
+                    </div>
+                `;
+            }
+
+            document.getElementById('dnsContent').innerHTML = html;
+        }
+
+        function displayHeadersResults(data) {
+            let html = `
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold mb-3">Response Headers</h3>
+                    <div class="bg-gray-50 rounded-lg p-4 overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-200">
+                                <tr>
+                                    <th class="px-4 py-2 text-left font-semibold">Header</th>
+                                    <th class="px-4 py-2 text-left font-semibold">Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+
+            Object.entries(data.response_headers || {}).forEach(([header, value]) => {
+                html += `
+                    <tr class="border-b border-gray-200">
+                        <td class="px-4 py-2 font-mono text-blue-600">${header}</td>
+                        <td class="px-4 py-2 font-mono text-gray-700 break-all">${value}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            if (data.cookies && data.cookies.length > 0) {
+                html += `
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold mb-3">Cookies</h3>
+                        <div class="space-y-2">
+                `;
+                data.cookies.forEach(cookie => {
+                    html += `
+                        <div class="bg-purple-50 border-l-4 border-purple-500 p-3 rounded">
+                            <div class="font-semibold text-purple-700">${cookie.name}</div>
+                            <div class="text-sm text-gray-600 mt-1">
+                                <span class="mr-4">Domain: ${cookie.domain}</span>
+                                <span class="mr-4">Path: ${cookie.path}</span>
+                                ${cookie.secure ? '<span class="text-green-600"><i class="fas fa-lock mr-1"></i>Secure</span>' : '<span class="text-red-600"><i class="fas fa-unlock mr-1"></i>Not Secure</span>'}
+                                ${cookie.httponly ? '<span class="ml-2 text-green-600">HttpOnly</span>' : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+                html += `
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (data.redirects && data.redirects.length > 0) {
+                html += `
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold mb-3">Redirect Chain</h3>
+                        <div class="space-y-2">
+                `;
+                data.redirects.forEach((redirect, index) => {
+                    html += `
+                        <div class="bg-yellow-50 border-l-4 border-yellow-500 p-3 rounded">
+                            <div class="flex items-center justify-between">
+                                <span class="font-semibold">Redirect ${index + 1}</span>
+                                <span class="px-2 py-1 bg-yellow-200 rounded text-sm font-semibold">${redirect.status}</span>
+                            </div>
+                            <div class="text-sm text-gray-600 mt-1 break-all">
+                                From: ${redirect.url}<br>
+                                To: ${redirect.location}
+                            </div>
+                        </div>
+                    `;
+                });
+                html += `
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('headersContent').innerHTML = html;
+        }
+
+        function displayEndpointResults(data) {
+            let html = `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                        <div class="text-sm text-gray-600 mb-1">Method</div>
+                        <div class="text-2xl font-bold text-blue-600">${data.method}</div>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                        <div class="text-sm text-gray-600 mb-1">Response Time</div>
+                        <div class="text-2xl font-bold ${getPerformanceColor(data.response_time || 0)}">
+                            ${data.response_time || 'N/A'} ms
+                        </div>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                        <div class="text-sm text-gray-600 mb-1">Status Code</div>
+                        <div class="text-2xl font-bold ${data.status_code >= 200 && data.status_code < 300 ? 'text-green-600' : 'text-red-600'}">
+                            ${data.status_code || 'N/A'}
+                        </div>
+                    </div>
+                    <div class="bg-yellow-50 p-4 rounded-lg border-l-4 border-yellow-500">
+                        <div class="text-sm text-gray-600 mb-1">Content Size</div>
+                        <div class="text-2xl font-bold text-yellow-600">
+                            ${formatBytes(data.content_length || 0)}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <span class="text-gray-600">Content Type:</span>
+                            <span class="font-semibold ml-2">${data.content_type || 'N/A'}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">Timestamp:</span>
+                            <span class="font-semibold ml-2">${data.timestamp || 'N/A'}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('endpointContent').innerHTML = html;
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        // Allow Enter key to trigger full scan
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                runFullScan();
+            }
+        });
+    </script>
+</body>
+</html>

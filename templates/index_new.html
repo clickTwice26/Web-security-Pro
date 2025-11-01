@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Performance & Security Monitor Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .loader {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .severity-critical { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+        .severity-high { background: #fed7aa; border-color: #ea580c; color: #9a3412; }
+        .severity-medium { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+        .severity-low { background: #dbeafe; border-color: #3b82f6; color: #1e3a8a; }
+        .grade-a { color: #16a34a; }
+        .grade-b { color: #2563eb; }
+        .grade-c { color: #eab308; }
+        .grade-d { color: #f97316; }
+        .grade-f { color: #dc2626; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <i class="fas fa-shield-halved text-5xl text-indigo-600"></i>
+                    <div>
+                        <h1 class="text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                            WebMonitor Pro
+                        </h1>
+                        <p class="text-gray-600">Complete Website Performance, Security & Vulnerability Scanner</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Scan Form -->
+        <div class="bg-white rounded-2xl shadow-xl p-8 mb-8">
+            <h2 class="text-2xl font-bold mb-6 text-gray-800">
+                <i class="fas fa-search mr-2 text-indigo-600"></i>Analyze Website
+            </h2>
+            <div class="flex gap-4">
+                <input type="text" id="urlInput" placeholder="Enter website URL (e.g., example.com or https://example.com)" 
+                    class="flex-1 px-6 py-4 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 text-lg">
+                <button onclick="analyzeWebsite()" 
+                    class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-8 py-4 rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition shadow-lg">
+                    <i class="fas fa-play mr-2"></i>Scan Now
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" class="hidden text-center py-12">
+            <div class="loader mx-auto mb-4"></div>
+            <p class="text-gray-600 text-lg">Analyzing website... This may take a moment.</p>
+        </div>
+
+        <!-- Error Display -->
+        <div id="error" class="hidden bg-red-50 border-l-4 border-red-500 p-6 rounded-lg mb-8">
+            <div class="flex items-center">
+                <i class="fas fa-exclamation-circle text-red-500 text-2xl mr-3"></i>
+                <div>
+                    <h3 class="font-bold text-red-800">Error</h3>
+                    <p id="errorMessage" class="text-red-700"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="results" class="hidden space-y-8">
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Performance Score -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-t-4 border-blue-500">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-tachometer-alt text-blue-500 mr-2"></i>Performance Score
+                    </h3>
+                    <div id="performanceScore" class="text-5xl font-bold text-blue-600">-</div>
+                    <p class="text-sm text-gray-500 mt-2">Out of 100</p>
+                </div>
+
+                <!-- Security Grade -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-t-4 border-green-500">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-shield-alt text-green-500 mr-2"></i>Security Grade
+                    </h3>
+                    <div id="securityGrade" class="text-5xl font-bold text-green-600">-</div>
+                    <p class="text-sm text-gray-500 mt-2">Security Score: <span id="securityScore">-</span>/100</p>
+                </div>
+
+                <!-- Issues Found -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-t-4 border-red-500">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-bug text-red-500 mr-2"></i>Issues Found
+                    </h3>
+                    <div id="issuesCount" class="text-5xl font-bold text-red-600">-</div>
+                    <p class="text-sm text-gray-500 mt-2">Vulnerabilities & Warnings</p>
+                </div>
+            </div>
+
+            <!-- Performance Metrics -->
+            <div class="bg-white rounded-xl shadow-lg p-8">
+                <h2 class="text-2xl font-bold mb-6 flex items-center">
+                    <i class="fas fa-stopwatch text-blue-600 mr-3"></i>
+                    Performance Metrics
+                </h2>
+                <div id="performanceContent"></div>
+            </div>
+
+            <!-- Security Analysis -->
+            <div class="bg-white rounded-xl shadow-lg p-8">
+                <h2 class="text-2xl font-bold mb-6 flex items-center">
+                    <i class="fas fa-lock text-green-600 mr-3"></i>
+                    Security Analysis
+                </h2>
+                <div id="securityContent"></div>
+            </div>
+
+            <!-- Vulnerabilities -->
+            <div id="vulnerabilitiesSection" class="bg-white rounded-xl shadow-lg p-8">
+                <h2 class="text-2xl font-bold mb-6 flex items-center">
+                    <i class="fas fa-exclamation-triangle text-red-600 mr-3"></i>
+                    Vulnerabilities & Issues
+                </h2>
+                <div id="vulnerabilitiesContent"></div>
+            </div>
+
+            <!-- DNS Information -->
+            <div class="bg-white rounded-xl shadow-lg p-8">
+                <h2 class="text-2xl font-bold mb-6 flex items-center">
+                    <i class="fas fa-server text-purple-600 mr-3"></i>
+                    DNS Information
+                </h2>
+                <div id="dnsContent"></div>
+            </div>
+
+            <!-- Recommendations -->
+            <div id="recommendationsSection" class="bg-white rounded-xl shadow-lg p-8">
+                <h2 class="text-2xl font-bold mb-6 flex items-center">
+                    <i class="fas fa-lightbulb text-yellow-600 mr-3"></i>
+                    Recommendations
+                </h2>
+                <div id="recommendationsContent"></div>
+            </div>
+
+            <!-- Resources -->
+            <div class="bg-white rounded-xl shadow-lg p-8">
+                <h2 class="text-2xl font-bold mb-6 flex items-center">
+                    <i class="fas fa-file-code text-indigo-600 mr-3"></i>
+                    Page Resources
+                </h2>
+                <div id="resourcesContent"></div>
+            </div>
+
+            <!-- HTTP Headers -->
+            <div class="bg-white rounded-xl shadow-lg p-8">
+                <h2 class="text-2xl font-bold mb-6 flex items-center">
+                    <i class="fas fa-network-wired text-gray-600 mr-3"></i>
+                    HTTP Response Headers
+                </h2>
+                <div id="headersContent"></div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-white mt-12 py-6 text-center text-gray-600 shadow-lg">
+        <p>&copy; 2025 WebMonitor Pro - Advanced Website Analysis Tool</p>
+    </footer>
+
+    <script>
+        async function analyzeWebsite() {
+            let url = document.getElementById('urlInput').value.trim();
+            
+            if (!url) {
+                showError('Please enter a URL');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('error').classList.add('hidden');
+            document.getElementById('results').classList.add('hidden');
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || data.error) {
+                    showError(data.error || 'Analysis failed');
+                    return;
+                }
+
+                displayResults(data);
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('error').classList.remove('hidden');
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('loading').classList.add('hidden');
+        }
+
+        function displayResults(data) {
+            document.getElementById('results').classList.remove('hidden');
+            
+            // Summary cards
+            document.getElementById('performanceScore').textContent = data.performance_score || '-';
+            document.getElementById('securityGrade').textContent = data.security?.grade || '-';
+            document.getElementById('securityGrade').className = `text-5xl font-bold grade-${(data.security?.grade || 'f').toLowerCase()}`;
+            document.getElementById('securityScore').textContent = data.security?.score || '-';
+            
+            const issuesCount = (data.security?.vulnerabilities?.length || 0) + (data.security?.recommendations?.length || 0);
+            document.getElementById('issuesCount').textContent = issuesCount;
+
+            // Performance metrics
+            displayPerformance(data);
+            
+            // Security
+            displaySecurity(data.security, data.headers);
+            
+            // Vulnerabilities
+            displayVulnerabilities(data.security?.vulnerabilities || []);
+            
+            // DNS
+            displayDNS(data.dns_info);
+            
+            // Recommendations
+            displayRecommendations(data.security?.recommendations || []);
+            
+            // Resources
+            displayResources(data.resources);
+            
+            // Headers
+            displayHeaders(data.headers);
+        }
+
+        function displayPerformance(data) {
+            const html = `
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                        <div class="text-sm text-gray-600">DNS Lookup</div>
+                        <div class="text-3xl font-bold text-blue-600">${data.dns_lookup || 0} ms</div>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                        <div class="text-sm text-gray-600">Response Time</div>
+                        <div class="text-3xl font-bold text-green-600">${data.response_time || 0} ms</div>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                        <div class="text-sm text-gray-600">Total Time</div>
+                        <div class="text-3xl font-bold text-purple-600">${data.total_time || 0} ms</div>
+                    </div>
+                    <div class="bg-yellow-50 p-4 rounded-lg border-l-4 border-yellow-500">
+                        <div class="text-sm text-gray-600">Status Code</div>
+                        <div class="text-3xl font-bold ${data.status_code >= 200 && data.status_code < 300 ? 'text-green-600' : 'text-red-600'}">
+                            ${data.status_code || '-'}
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+                        <div><strong>Page Size:</strong> ${data.content_size_readable || 'N/A'}</div>
+                        <div><strong>Redirects:</strong> ${data.redirect_count || 0}</div>
+                        <div><strong>Analyzed:</strong> ${data.timestamp || '-'}</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('performanceContent').innerHTML = html;
+        }
+
+        function displaySecurity(security, headers) {
+            if (!security) return;
+            
+            const securityHeaders = Object.entries(headers || {})
+                .filter(([key]) => ['strict-transport-security', 'content-security-policy', 'x-frame-options', 
+                                     'x-content-type-options', 'x-xss-protection', 'referrer-policy', 
+                                     'permissions-policy'].includes(key.toLowerCase()));
+            
+            const html = `
+                <div class="mb-6 p-4 rounded-lg ${security.grade.startsWith('A') ? 'bg-green-50' : security.grade === 'B' ? 'bg-blue-50' : security.grade === 'C' ? 'bg-yellow-50' : 'bg-red-50'}">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-2xl font-bold">Security Grade: <span class="grade-${security.grade.toLowerCase()}">${security.grade}</span></h3>
+                            <p class="text-gray-600">Security Score: ${security.score}/100</p>
+                        </div>
+                        <i class="fas fa-shield-alt text-6xl ${security.grade.startsWith('A') ? 'text-green-500' : security.grade === 'B' ? 'text-blue-500' : security.grade === 'C' ? 'text-yellow-500' : 'text-red-500'}"></i>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold mb-3 text-green-700">
+                        <i class="fas fa-check-circle mr-2"></i>Security Headers Present (${securityHeaders.length})
+                    </h3>
+                    ${securityHeaders.length > 0 ? `
+                        <div class="space-y-2">
+                            ${securityHeaders.map(([key, value]) => `
+                                <div class="bg-green-50 border border-green-200 p-3 rounded">
+                                    <div class="font-semibold text-green-800">${key}</div>
+                                    <div class="text-sm text-gray-600 mt-1">${value}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : '<p class="text-gray-500">No security headers found</p>'}
+                </div>
+            `;
+            document.getElementById('securityContent').innerHTML = html;
+        }
+
+        function displayVulnerabilities(vulnerabilities) {
+            if (vulnerabilities.length === 0) {
+                document.getElementById('vulnerabilitiesContent').innerHTML = `
+                    <div class="text-center py-8 text-green-600">
+                        <i class="fas fa-check-circle text-6xl mb-4"></i>
+                        <h3 class="text-2xl font-bold">No Critical Vulnerabilities Found!</h3>
+                        <p class="text-gray-600 mt-2">Your website passed the security checks.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const bySeverity = {
+                critical: vulnerabilities.filter(v => v.severity === 'critical'),
+                high: vulnerabilities.filter(v => v.severity === 'high'),
+                medium: vulnerabilities.filter(v => v.severity === 'medium'),
+                low: vulnerabilities.filter(v => v.severity === 'low')
+            };
+
+            let html = '';
+            ['critical', 'high', 'medium', 'low'].forEach(severity => {
+                if (bySeverity[severity].length > 0) {
+                    html += `
+                        <div class="mb-6">
+                            <h3 class="text-xl font-bold mb-3 capitalize flex items-center">
+                                <i class="fas fa-exclamation-triangle mr-2"></i>
+                                ${severity} Severity (${bySeverity[severity].length})
+                            </h3>
+                            <div class="space-y-3">
+                                ${bySeverity[severity].map(v => `
+                                    <div class="severity-${severity} border-l-4 p-4 rounded">
+                                        <div class="flex items-start">
+                                            <i class="fas fa-bug text-2xl mr-3 mt-1"></i>
+                                            <div class="flex-1">
+                                                <h4 class="font-bold text-lg">${v.issue}</h4>
+                                                ${v.category ? `<div class="text-sm opacity-75 mb-2">Category: ${v.category}</div>` : ''}
+                                                <div class="mt-2"><strong>Fix:</strong> ${v.recommendation}</div>
+                                                ${v.impact ? `<div class="mt-2 text-sm"><strong>Impact:</strong> ${v.impact}</div>` : ''}
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            document.getElementById('vulnerabilitiesContent').innerHTML = html;
+        }
+
+        function displayDNS(dnsInfo) {
+            if (!dnsInfo) return;
+
+            const html = `
+                ${dnsInfo.dns_provider ? `
+                    <div class="mb-6 bg-indigo-50 border-2 border-indigo-200 rounded-lg p-6">
+                        <h3 class="text-xl font-bold text-indigo-900 mb-2">
+                            <i class="fas fa-cloud mr-2"></i>DNS Provider
+                        </h3>
+                        <div class="text-3xl font-bold text-indigo-700">${dnsInfo.dns_provider}</div>
+                    </div>
+                ` : ''}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${dnsInfo.a_records?.length ? `
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h4 class="font-semibold mb-2 text-gray-700">A Records (IPv4)</h4>
+                            <div class="space-y-1">
+                                ${dnsInfo.a_records.map(r => `<div class="text-sm font-mono">${r}</div>`).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    ${dnsInfo.aaaa_records?.length ? `
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h4 class="font-semibold mb-2 text-gray-700">AAAA Records (IPv6)</h4>
+                            <div class="space-y-1">
+                                ${dnsInfo.aaaa_records.map(r => `<div class="text-sm font-mono">${r}</div>`).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    ${dnsInfo.ns_records?.length ? `
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h4 class="font-semibold mb-2 text-gray-700">Name Servers</h4>
+                            <div class="space-y-1">
+                                ${dnsInfo.ns_records.map(r => `<div class="text-sm">${r}</div>`).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    ${dnsInfo.mx_records?.length ? `
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h4 class="font-semibold mb-2 text-gray-700">MX Records</h4>
+                            <div class="space-y-1">
+                                ${dnsInfo.mx_records.map(r => `<div class="text-sm">${r}</div>`).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+                
+                ${dnsInfo.txt_records?.length ? `
+                    <div class="mt-4 bg-gray-50 p-4 rounded-lg">
+                        <h4 class="font-semibold mb-2 text-gray-700">TXT Records</h4>
+                        <div class="space-y-2 max-h-60 overflow-y-auto">
+                            ${dnsInfo.txt_records.map(r => `<div class="text-sm font-mono bg-white p-2 rounded">${r}</div>`).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+                
+                ${dnsInfo.soa_record ? `
+                    <div class="mt-4 bg-gray-50 p-4 rounded-lg">
+                        <h4 class="font-semibold mb-2 text-gray-700">SOA Record</h4>
+                        <div class="grid grid-cols-2 gap-2 text-sm">
+                            <div><strong>Primary NS:</strong> ${dnsInfo.soa_record.mname}</div>
+                            <div><strong>Serial:</strong> ${dnsInfo.soa_record.serial}</div>
+                            <div><strong>Refresh:</strong> ${dnsInfo.soa_record.refresh}s</div>
+                            <div><strong>Retry:</strong> ${dnsInfo.soa_record.retry}s</div>
+                            <div><strong>Expire:</strong> ${dnsInfo.soa_record.expire}s</div>
+                            <div><strong>Minimum TTL:</strong> ${dnsInfo.soa_record.minimum}s</div>
+                        </div>
+                    </div>
+                ` : ''}
+            `;
+            document.getElementById('dnsContent').innerHTML = html;
+        }
+
+        function displayRecommendations(recommendations) {
+            if (recommendations.length === 0) {
+                document.getElementById('recommendationsContent').innerHTML = `
+                    <div class="text-center py-8 text-green-600">
+                        <i class="fas fa-thumbs-up text-6xl mb-4"></i>
+                        <h3 class="text-2xl font-bold">Great Job!</h3>
+                        <p class="text-gray-600 mt-2">No major recommendations at this time.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const html = recommendations.map(rec => {
+                const icon = rec.type === 'security' ? 'fa-lock' : 'fa-bolt';
+                const color = rec.severity === 'high' ? 'red' : rec.severity === 'medium' ? 'yellow' : 'blue';
+                return `
+                    <div class="bg-${color}-50 border border-${color}-200 p-4 rounded-lg mb-3">
+                        <div class="flex items-start">
+                            <i class="fas ${icon} text-${color}-600 text-2xl mr-3 mt-1"></i>
+                            <div class="flex-1">
+                                <div class="font-bold text-${color}-900">${rec.issue}</div>
+                                <div class="text-sm text-${color}-700 mt-2">${rec.suggestion}</div>
+                                <div class="text-xs text-${color}-600 mt-2">
+                                    Type: ${rec.type} | Severity: ${rec.severity}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('recommendationsContent').innerHTML = html;
+        }
+
+        function displayResources(resources) {
+            if (!resources) return;
+
+            const html = `
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <div class="text-center p-4 bg-blue-50 rounded-lg">
+                        <i class="fas fa-file-code text-3xl text-blue-600 mb-2"></i>
+                        <div class="text-2xl font-bold text-blue-700">${resources.scripts || 0}</div>
+                        <div class="text-sm text-gray-600">Scripts</div>
+                    </div>
+                    <div class="text-center p-4 bg-purple-50 rounded-lg">
+                        <i class="fas fa-palette text-3xl text-purple-600 mb-2"></i>
+                        <div class="text-2xl font-bold text-purple-700">${resources.stylesheets || 0}</div>
+                        <div class="text-sm text-gray-600">Stylesheets</div>
+                    </div>
+                    <div class="text-center p-4 bg-green-50 rounded-lg">
+                        <i class="fas fa-image text-3xl text-green-600 mb-2"></i>
+                        <div class="text-2xl font-bold text-green-700">${resources.images || 0}</div>
+                        <div class="text-sm text-gray-600">Images</div>
+                    </div>
+                    <div class="text-center p-4 bg-yellow-50 rounded-lg">
+                        <i class="fas fa-font text-3xl text-yellow-600 mb-2"></i>
+                        <div class="text-2xl font-bold text-yellow-700">${resources.fonts || 0}</div>
+                        <div class="text-sm text-gray-600">Fonts</div>
+                    </div>
+                    <div class="text-center p-4 bg-red-50 rounded-lg">
+                        <i class="fas fa-window-restore text-3xl text-red-600 mb-2"></i>
+                        <div class="text-2xl font-bold text-red-700">${resources.iframes || 0}</div>
+                        <div class="text-sm text-gray-600">iFrames</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('resourcesContent').innerHTML = html;
+        }
+
+        function displayHeaders(headers) {
+            if (!headers) return;
+
+            const html = `
+                <div class="bg-gray-50 p-4 rounded-lg max-h-96 overflow-y-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-200 sticky top-0">
+                            <tr>
+                                <th class="text-left p-2 font-semibold">Header</th>
+                                <th class="text-left p-2 font-semibold">Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${Object.entries(headers).map(([key, value]) => `
+                                <tr class="border-b border-gray-200">
+                                    <td class="p-2 font-mono text-gray-700">${key}</td>
+                                    <td class="p-2 font-mono text-gray-600 break-all">${value}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            document.getElementById('headersContent').innerHTML = html;
+        }
+
+        // Allow Enter key to submit
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                analyzeWebsite();
+            }
+        });
+    </script>
+</body>
+</html>
